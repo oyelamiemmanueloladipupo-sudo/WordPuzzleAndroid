@@ -135,6 +135,7 @@
 <hr>
 <h3>🏆 Achievements</h3>
 <div id="wpAchievements"></div>
+`;
 
 
     container.appendChild(panel);
