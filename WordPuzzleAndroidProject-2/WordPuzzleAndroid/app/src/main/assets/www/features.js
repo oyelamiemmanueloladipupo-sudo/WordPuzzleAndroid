@@ -138,6 +138,8 @@
       const id = event.target.id;
 
       if (["startBtn", "restartBtn", "playAgainBtn"].includes(id)) {
+        previousScore = 0;
+        
         queueMicrotask(() => {
           if (!gameOver.hidden) return;
           data.gamesPlayed++;
