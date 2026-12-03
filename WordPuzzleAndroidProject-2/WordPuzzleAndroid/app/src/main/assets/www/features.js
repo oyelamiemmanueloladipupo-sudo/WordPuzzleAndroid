@@ -1,10 +1,11 @@
 
+
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "wordPuzzlePlayerData";
+  const KEY = "wordPuzzlePlayerData";
 
-  const defaultData = {
+  const defaults = {
     coins: 0,
     gamesPlayed: 0,
     correctAnswers: 0,
@@ -13,27 +14,30 @@
     achievements: []
   };
 
-  function loadData() {
-    try {
-      return {
-        ...defaultData,
-        ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")
-      };
-    } catch {
-      return { ...defaultData };
+  let data;
+
+  try {
+    data = {
+      ...defaults,
+      ...JSON.parse(localStorage.getItem(KEY) || "{}")
+    };
+  } catch {
+    data = { ...defaults };
+  }
+
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    display();
+  }
+
+  function achievement(name) {
+    if (!data.achievements.includes(name)) {
+      data.achievements.push(name);
+      save();
     }
   }
 
-  let data = loadData();
-  let previousScore = 0;
-  let gameStarted = false;
-
-  function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    updateDisplay();
-  }
-
-  function updateDisplay() {
+  function display() {
     const coins = document.getElementById("wpCoins");
     const stats = document.getElementById("wpStats");
     const achievements = document.getElementById("wpAchievements");
@@ -50,15 +54,8 @@
 
     if (achievements) {
       achievements.innerHTML = data.achievements.length
-        ? data.achievements.map(a => `<p>🏆 ${a}</p>`).join("")
-        : "<p>Play games to unlock achievements!</p>";
-    }
-  }
-
-  function addAchievement(name) {
-    if (!data.achievements.includes(name)) {
-      data.achievements.push(name);
-      saveData();
+        ? data.achievements.map(x => `<p>🏆 ${x}</p>`).join("")
+        : "<p>Keep playing to unlock achievements!</p>";
     }
   }
 
@@ -72,131 +69,113 @@
 
     data.coins += 20;
     data.lastDailyReward = today;
-    saveData();
-
-    alert("🎁 Daily reward collected! You received 20 coins.");
+    save();
+    alert("🎁 You received 20 daily reward coins!");
   }
 
-  function awardCorrectAnswer() {
+  function correctAnswer() {
     data.coins += 1;
     data.correctAnswers += 1;
     data.totalScore += 10;
 
-    if (data.correctAnswers >= 1) {
-      addAchievement("First Correct Answer");
-    }
+    if (data.correctAnswers >= 1)
+      achievement("First Correct Answer");
 
-    if (data.correctAnswers >= 50) {
-      addAchievement("Word Master");
-    }
+    if (data.correctAnswers >= 50)
+      achievement("Word Master");
 
-    if (data.correctAnswers >= 100) {
-      addAchievement("Word Champion");
-    }
+    if (data.correctAnswers >= 100)
+      achievement("Word Champion");
 
-    saveData();
+    save();
   }
 
   function gameCompleted() {
     data.coins += 10;
-    addAchievement("Game Completed");
-    saveData();
-    alert("🎉 Congratulations! You earned 10 bonus coins!");
+    achievement("Game Completed");
+    save();
+    alert("🎉 You completed the game! +10 bonus coins.");
   }
 
-  function createPanel() {
-    const panel = document.createElement("section");
+  function initialize() {
+    const container = document.querySelector(".game-container");
 
+    if (!container) return;
+
+    const panel = document.createElement("section");
     panel.id = "wpFeatures";
-    panel.style.cssText = `
-      margin-top:18px;
-      padding:18px;
-      background:#eef2ff;
-      border-radius:16px;
-      text-align:left;
-      color:#172554;
-    `;
+
+    panel.style.cssText =
+      "margin-top:20px;padding:18px;background:#eef2ff;border-radius:16px;text-align:left";
 
     panel.innerHTML = `
       <h2>🪙 Player Center</h2>
       <p>Coins: <strong id="wpCoins">0</strong> 🪙</p>
       <button id="wpDailyReward" type="button">
-        🎁 Collect Daily Reward (+20)
+        🎁 Daily Reward (+20)
       </button>
-
       <hr>
-      <h3>📊 Player Statistics</h3>
+      <h3>📊 Statistics</h3>
       <div id="wpStats"></div>
-
       <hr>
       <h3>🏆 Achievements</h3>
       <div id="wpAchievements"></div>
     `;
 
-    document.querySelector(".game-container").appendChild(panel);
+    container.appendChild(panel);
 
     document.getElementById("wpDailyReward")
       .addEventListener("click", dailyReward);
 
-    updateDisplay();
-  }
+    const scoreElement = document.getElementById("score");
+    const gameOver = document.getElementById("gameOverScreen");
+    const finalMessage = document.getElementById("finalMessage");
 
-  function installHooks() {
-    if (
-      typeof window.startGame !== "function" ||
-      typeof window.checkAnswer !== "function" ||
-      typeof window.endGame !== "function"
-    ) {
-      console.error("Word Puzzle game functions were not found.");
-      return;
-    }
+    let previousScore = Number(scoreElement.textContent) || 0;
+    let previousGameOver = gameOver.hidden;
 
-    const originalStart = window.startGame;
-    const originalCheck = window.checkAnswer;
-    const originalEnd = window.endGame;
+    document.addEventListener("click", event => {
+      const id = event.target.id;
 
-    window.startGame = function () {
-      const result = originalStart.apply(this, arguments);
-
-      data.gamesPlayed++;
-      previousScore = 0;
-      gameStarted = true;
-      saveData();
-
-      return result;
-    };
-
-    window.checkAnswer = function () {
-      const scoreElement = document.getElementById("score");
-      const before = Number(scoreElement?.textContent || 0);
-
-      const result = originalCheck.apply(this, arguments);
-
-      const after = Number(scoreElement?.textContent || 0);
-
-      if (after > before) {
-        awardCorrectAnswer();
+      if (["startBtn", "restartBtn", "playAgainBtn"].includes(id)) {
+        queueMicrotask(() => {
+          if (!gameOver.hidden) return;
+          data.gamesPlayed++;
+          save();
+        });
       }
 
-      return result;
-    };
+      if (id === "checkBtn") {
+        queueMicrotask(() => {
+          const currentScore = Number(scoreElement.textContent) || 0;
 
-    window.endGame = function (reason) {
-      if (gameStarted) {
-        gameStarted = false;
+          if (currentScore > previousScore) {
+            correctAnswer();
+          }
 
-        if (String(reason).includes("completed every word")) {
+          previousScore = currentScore;
+        });
+      }
+    }, true);
+
+    const observer = new MutationObserver(() => {
+      if (previousGameOver && !gameOver.hidden) {
+        if (
+          finalMessage.textContent.includes("completed every word")
+        ) {
           gameCompleted();
         }
       }
 
-      return originalEnd.apply(this, arguments);
-    };
-  }
+      previousGameOver = gameOver.hidden;
+    });
 
-  function initialize() {
-    createPanel();
-    installHooks();
+    observer.observe(gameOver, {
+      attributes: true,
+      attributeFilter: ["hidden"]
+    });
+
+    display();
   }
 
   if (document.readyState === "loading") {
@@ -205,4 +184,3 @@
     initialize();
   }
 })();
-
