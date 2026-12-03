@@ -1,4 +1,41 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
+import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  onSnapshot,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+// Firebase Configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyA-Pa4SGmZ19XGj_eHSGpCJd0YCY5xXEFA",
+  authDomain: "word-puzzle-1a1a8.firebaseapp.com",
+  projectId: "word-puzzle-1a1a8",
+  storageBucket: "word-puzzle-1a1a8.firebasestorage.app",
+  messagingSenderId: "161791445480",
+  appId: "1:161791445480:web:95d4286e053addee8f3c5d",
+  measurementId: "G-DM49KXDV7P"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+
+// Initialize Authentication
+const auth = getAuth(app);
+
+// Initialize Firestore
+const db = getFirestore(app);
+
+console.log("Firebase connected successfully!");
 const wordBank = [
   {
     "word": "APPLE",
