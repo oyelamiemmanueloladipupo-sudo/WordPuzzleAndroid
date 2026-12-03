@@ -36,6 +36,71 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 console.log("Firebase connected successfully!");
+// =================================
+// AUTOMATIC PLAYER ACCOUNT SYSTEM
+// =================================
+
+let currentPlayer = null;
+let currentPlayerData = null;
+
+async function createPlayerProfile(user) {
+    const playerRef = doc(db, "players", user.uid);
+
+    const playerSnapshot = await getDoc(playerRef);
+
+    if (!playerSnapshot.exists()) {
+
+        const newPlayer = {
+            displayName: "Player" + Math.floor(1000 + Math.random() * 9000),
+            coins: 100,
+            highScore: 0,
+            gamesPlayed: 0,
+            correctAnswers: 0,
+            totalScore: 0,
+            achievements: [],
+            createdAt: serverTimestamp(),
+            lastDailyReward: ""
+        };
+
+        await setDoc(playerRef, newPlayer);
+
+        currentPlayerData = newPlayer;
+
+        console.log("New player profile created!");
+
+    } else {
+
+        currentPlayerData = playerSnapshot.data();
+
+        console.log("Returning player profile loaded!");
+    }
+
+    currentPlayer = user;
+
+    console.log("Player UID:", user.uid);
+    console.log("Player Data:", currentPlayerData);
+}
+
+// Listen for authentication changes
+onAuthStateChanged(auth, async (user) => {
+
+    if (user) {
+
+        try {
+            await createPlayerProfile(user);
+        } catch (error) {
+            console.error("Player profile error:", error);
+        }
+
+    } else {
+
+        signInAnonymously(auth).catch((error) => {
+            console.error("Authentication error:", error);
+        });
+
+    }
+
+});
 const wordBank = [
   {
     "word": "APPLE",
