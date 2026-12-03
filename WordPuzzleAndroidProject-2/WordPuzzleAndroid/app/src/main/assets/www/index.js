@@ -10006,6 +10006,19 @@ const GAME_TIMES={easy:90,medium:60,hard:45},HIGH_SCORE_KEY="wordPuzzleHighScore
 const $=id=>document.getElementById(id);
 const startScreen=$("startScreen"),gameScreen=$("gameScreen"),gameOverScreen=$("gameOverScreen"),difficultySelect=$("difficulty"),settingsBtn=$("settingsBtn"),settingsModal=$("settingsModal"),settingsDifficulty=$("settingsDifficulty"),settingsSound=$("settingsSound"),closeSettingsBtn=$("closeSettingsBtn"),saveSettingsBtn=$("saveSettingsBtn"),startBtn=$("startBtn"),startHighScore=$("startHighScore"),difficultyLabel=$("difficultyLabel"),scrambledWordElement=$("scrambled-word"),hintElement=$("hint"),answerInput=$("answer"),scoreElement=$("score"),timerElement=$("timer"),levelElement=$("level"),messageElement=$("message"),checkBtn=$("checkBtn"),skipBtn=$("skipBtn"),restartBtn=$("restartBtn"),soundBtn=$("soundBtn"),gameOverTitle=$("gameOverTitle"),finalMessage=$("finalMessage"),finalScore=$("finalScore"),newRecord=$("newRecord"),playAgainBtn=$("playAgainBtn"),changeDifficultyBtn=$("changeDifficultyBtn");
 let currentWord="",score=0,level=1,timeLeft=60,timerInterval=null,nextWordTimeout=null,remainingWords=[],currentDifficulty="medium",gameActive=false,answering=false,soundEnabled=true,audioContext=null;
+
+window.wordPuzzleRevealLetter = function () {
+  return gameActive ? currentWord.charAt(0) : null;
+};
+
+window.wordPuzzleAddTime = function (seconds) {
+  if (!gameActive) return false;
+
+  timeLeft += seconds;
+  timerElement.textContent = timeLeft;
+  return true;
+};
+
 function loadSettings(){try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");if(["easy","medium","hard"].includes(saved.difficulty))difficultySelect.value=saved.difficulty;if(typeof saved.soundEnabled==="boolean")soundEnabled=saved.soundEnabled;}catch(e){}settingsDifficulty.value=difficultySelect.value;settingsSound.checked=soundEnabled;updateSoundButton();}
 function saveSettings(){if(["easy","medium","hard"].includes(settingsDifficulty.value))difficultySelect.value=settingsDifficulty.value;soundEnabled=settingsSound.checked;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({difficulty:difficultySelect.value,soundEnabled}));}catch(e){}updateSoundButton();updateHighScoreDisplay();closeSettings();messageElement.textContent=gameActive?"Settings saved. Difficulty applies to your next game.":"Settings saved!";messageElement.className="notice";}
 function updateSoundButton(){soundBtn.textContent=soundEnabled?"🔊 Sound: On":"🔇 Sound: Off";soundBtn.setAttribute("aria-pressed",String(soundEnabled));}
