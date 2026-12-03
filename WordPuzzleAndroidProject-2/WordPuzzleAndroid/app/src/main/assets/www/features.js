@@ -117,15 +117,73 @@
       <hr>
       <h3>📊 Statistics</h3>
       <div id="wpStats"></div>
-      <hr>
-      <h3>🏆 Achievements</h3>
-      <div id="wpAchievements"></div>
-    `;
+      
+<hr>
+<h3>🛒 Coin Shop</h3>
+<p>Spend your coins on game helpers.</p>
+
+<button id="wpBuyHint" type="button">
+  💡 Reveal a letter — 10 coins
+</button>
+
+<button id="wpBuyTime" type="button" style="margin-top:10px">
+  ⏱️ Extra 15 seconds — 15 coins
+</button>
+
+<p id="wpShopMessage"></p>
+
+<hr>
+<h3>🏆 Achievements</h3>
+<div id="wpAchievements"></div>
+
 
     container.appendChild(panel);
 
     document.getElementById("wpDailyReward")
       .addEventListener("click", dailyReward);
+      
+document.getElementById("wpBuyHint").addEventListener("click", () => {
+  if (data.coins < 10) {
+    alert("You need 10 coins!");
+    return;
+  }
+
+  if (typeof window.wordPuzzleRevealLetter !== "function") {
+    alert("Please start a game first.");
+    return;
+  }
+
+  const letter = window.wordPuzzleRevealLetter();
+
+  if (!letter) {
+    alert("Please start a game first.");
+    return;
+  }
+
+  data.coins -= 10;
+  save();
+
+  alert("💡 Your word begins with: " + letter);
+});
+
+document.getElementById("wpBuyTime").addEventListener("click", () => {
+  if (data.coins < 15) {
+    alert("You need 15 coins!");
+    return;
+  }
+
+  if (!window.wordPuzzleAddTime(15)) {
+    alert("Please start a game first.");
+    return;
+  }
+
+  data.coins -= 15;
+  save();
+
+  alert("⏱️ You received 15 extra seconds!");
+});
+
+      
 
     const scoreElement = document.getElementById("score");
     const gameOver = document.getElementById("gameOverScreen");
