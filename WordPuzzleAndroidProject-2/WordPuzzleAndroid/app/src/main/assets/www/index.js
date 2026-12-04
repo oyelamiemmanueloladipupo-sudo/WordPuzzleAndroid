@@ -245,7 +245,9 @@ async function createPlayerProfile(user) {
 
     currentPlayer = user;
 
-    console.log("Player UID:", user.uid);
+startPlayerRealtimeSync();
+
+console.log("Player UID:", user.uid);
     console.log("Player Data:", currentPlayerData);
 }
 
