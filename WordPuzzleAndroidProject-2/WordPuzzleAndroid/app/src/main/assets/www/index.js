@@ -11,8 +11,12 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction,
+  increment,
+  arrayUnion
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // Firebase Configuration
