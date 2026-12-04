@@ -10290,12 +10290,12 @@ function showWelcomeScreen() {
 
         });
 
-    document.getElementById("welcomeProfile")
-        .addEventListener("click", () => {
+document.getElementById("welcomeProfile")
+    .addEventListener("click", () => {
 
-            alert("Player Profile coming next!");
+        showPlayerProfile();
 
-        });
+    });
 
 }
 
@@ -10307,4 +10307,115 @@ function escapeWelcomeText(value) {
         '"': "&quot;",
         "'": "&#039;"
     })[character]);
+}
+// =====================================
+// PLAYER PROFILE SYSTEM
+// =====================================
+
+function showPlayerProfile() {
+
+    if (!currentPlayer || !currentPlayerData) return;
+
+    const oldProfile = document.getElementById("playerProfile");
+
+    if (oldProfile) oldProfile.remove();
+
+    const player = currentPlayerData;
+
+    const profile = document.createElement("div");
+
+    profile.id = "playerProfile";
+
+    profile.style.cssText = `
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        background:linear-gradient(135deg,#0f172a,#312e81);
+        color:white;
+        padding:25px;
+        overflow-y:auto;
+        font-family:Arial,sans-serif;
+    `;
+
+    profile.innerHTML = `
+        <div style="
+            max-width:500px;
+            margin:30px auto;
+            background:rgba(255,255,255,0.10);
+            padding:25px;
+            border-radius:22px;
+        ">
+
+            <div style="text-align:center">
+
+                <div style="font-size:65px">👤</div>
+
+                <h1>PLAYER PROFILE</h1>
+
+                <h2>${escapeWelcomeText(player.displayName)}</h2>
+
+                <p style="color:#c4b5fd">
+                    Your Word Puzzle account
+                </p>
+
+            </div>
+
+            <hr style="border-color:#ffffff30">
+
+            <div style="line-height:2.5;font-size:16px">
+
+                <p>🆔 <b>Player ID:</b>
+                <span style="font-size:11px;word-break:break-all">
+                    ${escapeWelcomeText(currentPlayer.uid)}
+                </span></p>
+
+                <p>🪙 <b>Coins:</b> ${Number(player.coins) || 0}</p>
+
+                <p>🎮 <b>Games Played:</b>
+                ${Number(player.gamesPlayed) || 0}</p>
+
+                <p>⭐ <b>Total Score:</b>
+                ${Number(player.totalScore) || 0}</p>
+
+                <p>🏆 <b>High Score:</b>
+                ${Number(player.highScore) || 0}</p>
+
+                <p>✅ <b>Correct Answers:</b>
+                ${Number(player.correctAnswers) || 0}</p>
+
+                <p>🥇 <b>Achievements:</b>
+                ${(Array.isArray(player.achievements)
+                    ? player.achievements.length
+                    : 0)}</p>
+
+            </div>
+
+            <button id="closePlayerProfile"
+                style="
+                    width:100%;
+                    padding:15px;
+                    margin-top:20px;
+                    border:0;
+                    border-radius:12px;
+                    background:#8b5cf6;
+                    color:white;
+                    font-size:17px;
+                    font-weight:bold;
+                    cursor:pointer;
+                ">
+                BACK TO GAME
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(profile);
+
+    document.getElementById("closePlayerProfile")
+        .addEventListener("click", () => {
+
+            profile.remove();
+
+        });
+
 }
