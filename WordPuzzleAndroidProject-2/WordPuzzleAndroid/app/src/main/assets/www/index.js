@@ -21,7 +21,8 @@ import {
 query,
 orderBy,
 limit,
-getDocs
+getDocs,
+where
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // Firebase Configuration
@@ -117,34 +118,51 @@ window.wordPuzzleCloud = {
         });
     },
 
-    async recordCorrectAnswer() {
-        return updateCloudPlayer(player => {
-            const answers = (Number(player.correctAnswers) || 0) + 1;
+async recordCorrectAnswer() {
+    return updateCloudPlayer(player => {
 
-            const achievements = [];
+        const answers =
+            (Number(player.correctAnswers) || 0) + 1;
 
-            if (answers === 1)
-                achievements.push("First Correct Answer");
+        const monthKey = new Date()
+            .toISOString()
+            .slice(0, 7);
 
-            if (answers === 50)
-                achievements.push("Word Master");
+        const previousMonthlyScore =
+            player.scoreMonth === monthKey
+                ? Number(player.monthlyScore) || 0
+                : 0;
 
-            if (answers === 100)
-                achievements.push("Word Champion");
+        const achievements = [];
 
-            const updates = {
-                coins: (Number(player.coins) || 0) + 1,
-                correctAnswers: answers,
-                totalScore: (Number(player.totalScore) || 0) + 10
-            };
+        if (answers === 1)
+            achievements.push("First Correct Answer");
 
-            if (achievements.length) {
-                updates.achievements = arrayUnion(...achievements);
-            }
+        if (answers === 50)
+            achievements.push("Word Master");
 
-            return updates;
-        });
-    },
+        if (answers === 100)
+            achievements.push("Word Champion");
+
+        const updates = {
+            coins: (Number(player.coins) || 0) + 1,
+            correctAnswers: answers,
+            totalScore: (Number(player.totalScore) || 0) + 10,
+
+            // Monthly leaderboard scores
+            monthlyScore: previousMonthlyScore + 10,
+            scoreMonth: monthKey
+        };
+
+        if (achievements.length) {
+            updates.achievements = arrayUnion(...achievements);
+        }
+
+        return updates;
+    });
+},
+
+    
 
     async recordGameStarted() {
         return updateCloudPlayer(player => ({
