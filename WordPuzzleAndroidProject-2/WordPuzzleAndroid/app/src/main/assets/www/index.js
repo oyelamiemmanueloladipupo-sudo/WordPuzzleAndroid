@@ -16,7 +16,12 @@ import {
   serverTimestamp,
   runTransaction,
   increment,
-  arrayUnion
+  arrayUnion,
+  collection,
+query,
+orderBy,
+limit,
+getDocs
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // Firebase Configuration
