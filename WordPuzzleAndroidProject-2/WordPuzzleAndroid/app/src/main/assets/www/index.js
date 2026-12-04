@@ -88,6 +88,7 @@ onAuthStateChanged(auth, async (user) => {
 
         try {
             await createPlayerProfile(user);
+          showWelcomeScreen();
         } catch (error) {
             console.error("Player profile error:", error);
         }
@@ -10137,3 +10138,173 @@ function endGame(reason){if(!gameActive)return;gameActive=false;answering=false;
 function startGame(){clearInterval(timerInterval);clearTimeout(nextWordTimeout);currentDifficulty=difficultySelect.value;timeLeft=GAME_TIMES[currentDifficulty];score=0;level=1;currentWord="";answering=false;gameActive=true;remainingWords=wordBank.filter(x=>x.difficulty===currentDifficulty).map(x=>({...x}));scoreElement.textContent=score;timerElement.textContent=timeLeft;levelElement.textContent=level;difficultyLabel.textContent=`Difficulty: ${currentDifficulty[0].toUpperCase()+currentDifficulty.slice(1)}`;answerInput.disabled=false;checkBtn.disabled=false;skipBtn.disabled=false;showScreen(gameScreen);loadNewWord();startTimer();}
 startBtn.addEventListener("click",startGame);checkBtn.addEventListener("click",checkAnswer);skipBtn.addEventListener("click",skipWord);restartBtn.addEventListener("click",startGame);playAgainBtn.addEventListener("click",startGame);changeDifficultyBtn.addEventListener("click",()=>{clearInterval(timerInterval);clearTimeout(nextWordTimeout);gameActive=false;updateHighScoreDisplay();showScreen(startScreen);});soundBtn.addEventListener("click",()=>{soundEnabled=!soundEnabled;settingsSound.checked=soundEnabled;updateSoundButton();try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({difficulty:difficultySelect.value,soundEnabled}));}catch(e){}});settingsBtn.addEventListener("click",openSettings);closeSettingsBtn.addEventListener("click",closeSettings);saveSettingsBtn.addEventListener("click",saveSettings);settingsModal.addEventListener("click",e=>{if(e.target===settingsModal)closeSettings();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!settingsModal.hidden)closeSettings();if(e.key==="Enter"&&document.activeElement===answerInput)checkAnswer();});difficultySelect.addEventListener("change",()=>{settingsDifficulty.value=difficultySelect.value;updateHighScoreDisplay();try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({difficulty:difficultySelect.value,soundEnabled}));}catch(e){}});
 loadSettings();updateHighScoreDisplay();showScreen(startScreen);
+// =====================================
+// WORD PUZZLE WELCOME SCREEN
+// =====================================
+
+function showWelcomeScreen() {
+
+    if (!currentPlayerData) return;
+
+    // Prevent duplicate screens
+    if (document.getElementById("welcomeScreen")) return;
+
+    const style = document.createElement("style");
+
+    style.textContent = `
+    #welcomeScreen {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: linear-gradient(135deg, #0f172a, #312e81, #581c87);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        font-family: Arial, sans-serif;
+        color: white;
+        text-align: center;
+    }
+
+    .welcome-card {
+        width: 100%;
+        max-width: 430px;
+        padding: 35px 25px;
+        border-radius: 25px;
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.2);
+        backdrop-filter: blur(15px);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        animation: welcomeAppear 0.7s ease;
+    }
+
+    .welcome-logo {
+        font-size: 65px;
+        margin-bottom: 10px;
+    }
+
+    .welcome-card h1 {
+        font-size: 32px;
+        margin: 10px 0;
+    }
+
+    .welcome-card p {
+        color: #ddd6fe;
+        line-height: 1.6;
+    }
+
+    .welcome-player {
+        background: rgba(255,255,255,0.12);
+        padding: 15px;
+        border-radius: 15px;
+        margin: 25px 0;
+    }
+
+    .welcome-coins {
+        color: #facc15;
+        font-size: 20px;
+        font-weight: bold;
+        margin: 12px;
+    }
+
+    .welcome-button {
+        width: 100%;
+        padding: 16px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(90deg,#8b5cf6,#6366f1);
+        color: white;
+        font-size: 17px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+
+    .welcome-button:hover {
+        transform: scale(1.03);
+    }
+
+    .welcome-secondary {
+        background: rgba(255,255,255,0.12);
+    }
+
+    @keyframes welcomeAppear {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    `;
+
+    document.head.appendChild(style);
+
+    const screen = document.createElement("div");
+
+    screen.id = "welcomeScreen";
+
+    screen.innerHTML = `
+        <div class="welcome-card">
+
+            <div class="welcome-logo">🧩</div>
+
+            <h1>WORD PUZZLE</h1>
+
+            <p>Welcome to the ultimate word challenge!</p>
+
+            <div class="welcome-player">
+
+                <h3>Welcome, ${escapeWelcomeText(
+                    currentPlayerData.displayName
+                )}!</h3>
+
+                <div class="welcome-coins">
+                    🪙 ${Number(currentPlayerData.coins) || 0} Coins
+                </div>
+
+                <p>Your puzzle adventure starts here.</p>
+
+            </div>
+
+            <button class="welcome-button" id="welcomeStart">
+                🎮 START PLAYING
+            </button>
+
+            <button class="welcome-button welcome-secondary"
+                id="welcomeProfile">
+                👤 MY PROFILE
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(screen);
+
+    document.getElementById("welcomeStart")
+        .addEventListener("click", () => {
+
+            screen.remove();
+
+        });
+
+    document.getElementById("welcomeProfile")
+        .addEventListener("click", () => {
+
+            alert("Player Profile coming next!");
+
+        });
+
+}
+
+function escapeWelcomeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
