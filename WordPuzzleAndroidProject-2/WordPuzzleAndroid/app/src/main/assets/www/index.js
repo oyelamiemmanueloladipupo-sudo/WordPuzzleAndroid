@@ -10642,5 +10642,88 @@ leaderboardBtn?.addEventListener("click", () => {
 leaderboardBackBtn?.addEventListener("click", () => {
     showGameScreen("startScreen");
 });
+  
+// ======================================
+// FIREBASE LIVE LEADERBOARD
+// ======================================
+
+const leaderboardList = document.getElementById("leaderboardList");
+
+const currentMonthKey = new Date()
+    .toISOString()
+    .slice(0, 7);
+
+function loadLeaderboard() {
+
+    if (!leaderboardList) return;
+
+    const playersRef = collection(db, "players");
+
+    const leaderboardQuery = query(
+        playersRef,
+        where("scoreMonth", "==", currentMonthKey),
+        orderBy("monthlyScore", "desc"),
+        limit(10)
+    );
+
+    onSnapshot(leaderboardQuery, snapshot => {
+
+        leaderboardList.replaceChildren();
+
+        if (snapshot.empty) {
+            leaderboardList.textContent =
+                "No players have earned points this month yet.";
+            return;
+        }
+
+        snapshot.docs.forEach((playerDoc, index) => {
+
+            const player = playerDoc.data();
+
+            const item = document.createElement("div");
+            item.className = "leaderboard-item";
+
+            const rank = document.createElement("span");
+            rank.className = "leaderboard-rank";
+
+            rank.textContent = ["🥇", "🥈", "🥉"][index]
+                || `#${index + 1}`;
+
+            const name = document.createElement("span");
+            name.className = "leaderboard-name";
+
+            name.textContent =
+                player.displayName || "Anonymous Player";
+
+            const score = document.createElement("span");
+            score.className = "leaderboard-score";
+
+            score.textContent =
+                `${Number(player.monthlyScore) || 0} pts`;
+
+            item.append(rank, name, score);
+
+            if (currentPlayer && playerDoc.id === currentPlayer.uid) {
+                item.style.border = "2px solid #4f46e5";
+                name.textContent += " (You)";
+            }
+
+            leaderboardList.appendChild(item);
+        });
+
+    }, error => {
+
+        console.error("Leaderboard error:", error);
+
+        leaderboardList.textContent =
+            "Unable to load leaderboard. Please try again.";
+
+    });
+}
+
+loadLeaderboard();
+
+console.log("Firebase leaderboard connected!");
+
 
 }
