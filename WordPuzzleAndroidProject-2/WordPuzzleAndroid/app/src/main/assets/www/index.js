@@ -10593,4 +10593,36 @@ function showPlayerProfile() {
 
         });
 
+// ======================================
+// LEADERBOARD SCREEN NAVIGATION
+// ======================================
+
+const leaderboardBtn = document.getElementById("leaderboardBtn");
+const leaderboardScreen = document.getElementById("leaderboardScreen");
+const leaderboardBackBtn = document.getElementById("leaderboardBackBtn");
+
+function showGameScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(screen => {
+        screen.hidden = true;
+    });
+
+    const selectedScreen = document.getElementById(screenId);
+
+    if (selectedScreen) {
+        selectedScreen.hidden = false;
+    }
+}
+
+// Open leaderboard
+leaderboardBtn?.addEventListener("click", () => {
+    showGameScreen("leaderboardScreen");
+
+    console.log("Leaderboard screen opened!");
+});
+
+// Return to start screen
+leaderboardBackBtn?.addEventListener("click", () => {
+    showGameScreen("startScreen");
+});
+
 }
