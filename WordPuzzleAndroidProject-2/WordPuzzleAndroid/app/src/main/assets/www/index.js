@@ -47,6 +47,170 @@ console.log("Firebase connected successfully!");
 let currentPlayer = null;
 let currentPlayerData = null;
 
+// =====================================
+// SHARED FIREBASE PLAYER API
+// =====================================
+
+let playerSyncStarted = false;
+
+async function updateCloudPlayer(updateFunction) {
+    const user = auth.currentUser;
+
+    if (!user) {
+        throw new Error("Player is not authenticated.");
+    }
+
+    const playerRef = doc(db, "players", user.uid);
+
+    return await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(playerRef);
+
+        if (!snapshot.exists()) {
+            throw new Error("Player profile does not exist.");
+        }
+
+        const playerData = snapshot.data();
+        const updates = updateFunction(playerData);
+
+        if (updates === null) return false;
+
+        transaction.update(playerRef, updates);
+
+        return true;
+    });
+}
+
+window.wordPuzzleCloud = {
+
+    getData() {
+        return currentPlayerData
+            ? { ...currentPlayerData }
+            : null;
+    },
+
+    async addCoins(amount) {
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error("Invalid coin amount.");
+        }
+
+        return updateCloudPlayer(player => ({
+            coins: (Number(player.coins) || 0) + amount
+        }));
+    },
+
+    async spendCoins(amount) {
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error("Invalid coin amount.");
+        }
+
+        return updateCloudPlayer(player => {
+            const coins = Number(player.coins) || 0;
+
+            if (coins < amount) return null;
+
+            return { coins: coins - amount };
+        });
+    },
+
+    async recordCorrectAnswer() {
+        return updateCloudPlayer(player => {
+            const answers = (Number(player.correctAnswers) || 0) + 1;
+
+            const achievements = [];
+
+            if (answers === 1)
+                achievements.push("First Correct Answer");
+
+            if (answers === 50)
+                achievements.push("Word Master");
+
+            if (answers === 100)
+                achievements.push("Word Champion");
+
+            const updates = {
+                coins: (Number(player.coins) || 0) + 1,
+                correctAnswers: answers,
+                totalScore: (Number(player.totalScore) || 0) + 10
+            };
+
+            if (achievements.length) {
+                updates.achievements = arrayUnion(...achievements);
+            }
+
+            return updates;
+        });
+    },
+
+    async recordGameStarted() {
+        return updateCloudPlayer(player => ({
+            gamesPlayed: (Number(player.gamesPlayed) || 0) + 1
+        }));
+    },
+
+    async completeGame() {
+        return updateCloudPlayer(() => ({
+            coins: increment(10),
+            achievements: arrayUnion("Game Completed")
+        }));
+    },
+
+    async claimDailyReward() {
+        const today = new Date().toLocaleDateString("en-CA");
+
+        return updateCloudPlayer(player => {
+            if (player.lastDailyReward === today) {
+                return null;
+            }
+
+            return {
+                coins: (Number(player.coins) || 0) + 20,
+                lastDailyReward: today
+            };
+        });
+    },
+
+    async updateHighScore(score) {
+        if (!Number.isSafeInteger(score) || score < 0) {
+            throw new Error("Invalid score.");
+        }
+
+        return updateCloudPlayer(player => ({
+            highScore: Math.max(
+                Number(player.highScore) || 0,
+                score
+            )
+        }));
+    }
+};
+
+// Keep player information synchronized with Firestore
+function startPlayerRealtimeSync() {
+    if (!currentPlayer || playerSyncStarted) return;
+
+    playerSyncStarted = true;
+
+    const playerRef = doc(db, "players", currentPlayer.uid);
+
+    onSnapshot(playerRef, snapshot => {
+        if (!snapshot.exists()) return;
+
+        currentPlayerData = snapshot.data();
+
+        window.dispatchEvent(
+            new CustomEvent("wordPuzzlePlayerUpdated", {
+                detail: currentPlayerData
+            })
+        );
+    }, error => {
+        console.error("Player synchronization error:", error);
+    });
+
+    window.dispatchEvent(
+        new Event("wordPuzzleFirebaseReady")
+    );
+}
+
+
 async function createPlayerProfile(user) {
     const playerRef = doc(db, "players", user.uid);
 
