@@ -10324,8 +10324,54 @@ function playSound(frequency,duration=.12,type="sine"){if(!soundEnabled)return;t
 function scramble(word){if(word.length<2)return word;let a=word.split(""),s=word;for(let n=0;n<20&&s===word;n++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}s=a.join("");}return s===word?word.slice(1)+word[0]:s;}
 function showScreen(target){startScreen.hidden=target!==startScreen;gameScreen.hidden=target!==gameScreen;gameOverScreen.hidden=target!==gameOverScreen;}
 function loadNewWord(){if(!gameActive)return;if(!remainingWords.length){endGame("You completed every word in this difficulty!");return;}const i=Math.floor(Math.random()*remainingWords.length),item=remainingWords.splice(i,1)[0];currentWord=item.word;scrambledWordElement.textContent=scramble(currentWord);hintElement.textContent=item.hint;answerInput.value="";messageElement.textContent="";messageElement.className="";answering=false;checkBtn.disabled=false;skipBtn.disabled=false;}
-function checkAnswer(){if(!gameActive||answering)return;const answer=answerInput.value.trim().toUpperCase();if(!answer){messageElement.textContent="Please enter an answer first.";messageElement.className="notice";return;}if(answer===currentWord){answering=true;score+=10;level=Math.floor(score/30)+1;scoreElement.textContent=score;levelElement.textContent=level;messageElement.textContent="Correct! Well done! 🎉";messageElement.className="success";checkBtn.disabled=true;skipBtn.disabled=true;playSound(660,.12);setTimeout(()=>playSound(880,.16),110);nextWordTimeout=setTimeout(loadNewWord,750);}else{messageElement.textContent="Not quite. Try again!";messageElement.className="error";answerInput.select();playSound(220,.2,"triangle");}}
-function skipWord(){if(!gameActive||answering)return;messageElement.textContent="Word skipped. Here's another one!";messageElement.className="notice";playSound(330,.1,"triangle");loadNewWord();}
+
+async function checkAnswer() {
+    if (!gameActive || answering) return;
+
+    const answer = answerInput.value.trim().toUpperCase();
+
+    if (!answer) {
+        messageElement.textContent = "Please enter an answer first.";
+        messageElement.className = "notice";
+        return;
+    }
+
+    if (answer === currentWord) {
+        answering = true;
+
+        score += 10;
+        level = Math.floor(score / 30) + 1;
+
+        scoreElement.textContent = score;
+        levelElement.textContent = level;
+
+        messageElement.textContent = "Correct! Well done! 🎉";
+        messageElement.className = "success";
+
+        checkBtn.disabled = true;
+        skipBtn.disabled = true;
+
+        playSound(660, .12);
+        setTimeout(() => playSound(880, .16), 110);
+
+        // Submit correct answer to Firebase
+        try {
+            await PlayerCenter.recordCorrectAnswer();
+            console.log("Leaderboard score submitted successfully!");
+        } catch (error) {
+            console.error("Firebase score submission failed:", error);
+        }
+
+        nextWordTimeout = setTimeout(loadNewWord, 750);
+
+    } else {
+        messageElement.textContent = "Not quite. Try again!";
+        messageElement.className = "error";
+        answerInput.select();
+        playSound(220, .2, "triangle");
+    }
+}
+
 function startTimer(){clearInterval(timerInterval);timerInterval=setInterval(()=>{if(!gameActive)return;timeLeft--;timerElement.textContent=timeLeft;if(timeLeft<=10&&timeLeft>0)playSound(440,.05,"square");if(timeLeft<=0)endGame("Time is up!");},1000);}
 function endGame(reason){if(!gameActive)return;gameActive=false;answering=false;clearInterval(timerInterval);clearTimeout(nextWordTimeout);const best=getHighScore(),record=score>best;if(record){try{localStorage.setItem(HIGH_SCORE_KEY,String(score));}catch(e){}}gameOverTitle.textContent=timeLeft<=0?"⏰ Time's Up!":"🎉 Game Finished!";finalMessage.textContent=reason;finalScore.textContent=`Your score: ${score} | Level reached: ${level}`;newRecord.textContent=record?"🏆 New high score!":`Best score: ${Math.max(best,score)}`;playSound(record?880:300,.25);updateHighScoreDisplay();showScreen(gameOverScreen);}
 function startGame(){clearInterval(timerInterval);clearTimeout(nextWordTimeout);currentDifficulty=difficultySelect.value;timeLeft=GAME_TIMES[currentDifficulty];score=0;level=1;currentWord="";answering=false;gameActive=true;remainingWords=wordBank.filter(x=>x.difficulty===currentDifficulty).map(x=>({...x}));scoreElement.textContent=score;timerElement.textContent=timeLeft;levelElement.textContent=level;difficultyLabel.textContent=`Difficulty: ${currentDifficulty[0].toUpperCase()+currentDifficulty.slice(1)}`;answerInput.disabled=false;checkBtn.disabled=false;skipBtn.disabled=false;showScreen(gameScreen);loadNewWord();startTimer();}
