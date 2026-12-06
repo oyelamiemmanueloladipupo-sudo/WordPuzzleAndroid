@@ -120,28 +120,69 @@
 }
 </style>
 
+
 <script>
 (function () {
     const screen = document.getElementById("introScreen");
     const image = document.getElementById("introImage");
 
-    // Show Emmanuel Tech first
+    if (!screen || !image) return;
+
+    let welcomeReady = false;
+    let minimumTimePassed = false;
+    let introFinished = false;
+
+    // Show the Word Puzzle logo after 2.5 seconds
     setTimeout(function () {
-
-        // Show Word Puzzle second
         image.src = "word-puzzle-logo.png";
-
     }, 2500);
 
-    // Remove intro and reveal the existing game
-    setTimeout(function () {
+    function finishIntro() {
+        if (introFinished || !welcomeReady || !minimumTimePassed) {
+            return;
+        }
+
+        introFinished = true;
         screen.style.opacity = "0";
 
         setTimeout(function () {
             screen.remove();
         }, 600);
+    }
 
+    // Keep the intro visible for at least 5 seconds
+    setTimeout(function () {
+        minimumTimePassed = true;
+        finishIntro();
     }, 5000);
+
+    // Wait for Firebase's player welcome screen
+    const observer = new MutationObserver(function () {
+        if (document.getElementById("welcomeScreen")) {
+            welcomeReady = true;
+            observer.disconnect();
+            finishIntro();
+        }
+    });
+
+    observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+
+    // Fallback if Firebase takes too long
+    setTimeout(function () {
+        observer.disconnect();
+
+        if (!introFinished) {
+            screen.style.opacity = "0";
+
+            setTimeout(function () {
+                screen.remove();
+            }, 600);
+        }
+    }, 30000);
 })();
 </script>
+
 </body></html>
