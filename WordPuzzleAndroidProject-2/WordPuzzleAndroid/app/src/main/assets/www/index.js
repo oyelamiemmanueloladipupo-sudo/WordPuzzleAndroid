@@ -10372,6 +10372,19 @@ async function checkAnswer() {
     }
 }
 
+function skipWord() {
+  if (!gameActive || answering) return;
+
+  clearTimeout(nextWordTimeout);
+
+  messageElement.textContent = "Word skipped!";
+  messageElement.className = "notice";
+
+  playSound(300, 0.1, "triangle");
+
+  loadNewWord();
+}
+
 function startTimer(){clearInterval(timerInterval);timerInterval=setInterval(()=>{if(!gameActive)return;timeLeft--;timerElement.textContent=timeLeft;if(timeLeft<=10&&timeLeft>0)playSound(440,.05,"square");if(timeLeft<=0)endGame("Time is up!");},1000);}
 function endGame(reason){if(!gameActive)return;gameActive=false;answering=false;clearInterval(timerInterval);clearTimeout(nextWordTimeout);const best=getHighScore(),record=score>best;if(record){try{localStorage.setItem(HIGH_SCORE_KEY,String(score));}catch(e){}}gameOverTitle.textContent=timeLeft<=0?"⏰ Time's Up!":"🎉 Game Finished!";finalMessage.textContent=reason;finalScore.textContent=`Your score: ${score} | Level reached: ${level}`;newRecord.textContent=record?"🏆 New high score!":`Best score: ${Math.max(best,score)}`;playSound(record?880:300,.25);updateHighScoreDisplay();showScreen(gameOverScreen);}
 function startGame(){clearInterval(timerInterval);clearTimeout(nextWordTimeout);currentDifficulty=difficultySelect.value;timeLeft=GAME_TIMES[currentDifficulty];score=0;level=1;currentWord="";answering=false;gameActive=true;remainingWords=wordBank.filter(x=>x.difficulty===currentDifficulty).map(x=>({...x}));scoreElement.textContent=score;timerElement.textContent=timeLeft;levelElement.textContent=level;difficultyLabel.textContent=`Difficulty: ${currentDifficulty[0].toUpperCase()+currentDifficulty.slice(1)}`;answerInput.disabled=false;checkBtn.disabled=false;skipBtn.disabled=false;showScreen(gameScreen);loadNewWord();startTimer();}
