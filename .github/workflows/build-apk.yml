@@ -1,4 +1,3 @@
-
 name: Build Word Puzzle APK
 
 on:
@@ -28,9 +27,20 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Restore signing key
+        working-directory: WordPuzzleAndroidProject-2/WordPuzzleAndroid/app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p .
+          echo "$KEYSTORE_BASE64" | base64 --decode > wordpuzzle-release.jks
+
       - name: Build APK
-        run: gradle assembleDebug
         working-directory: WordPuzzleAndroidProject-2/WordPuzzleAndroid
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
