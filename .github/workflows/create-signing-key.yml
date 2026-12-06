@@ -1,0 +1,36 @@
+name: Create Word Puzzle Signing Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate permanent signing key
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          keytool -genkeypair \
+            -v \
+            -keystore wordpuzzle-release.jks \
+            -alias wordpuzzle \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storetype JKS \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=Word Puzzle"
+
+      - name: Save signing key
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordPuzzle-Signing-Key
+          path: wordpuzzle-release.jks
+          retention-days: 90
