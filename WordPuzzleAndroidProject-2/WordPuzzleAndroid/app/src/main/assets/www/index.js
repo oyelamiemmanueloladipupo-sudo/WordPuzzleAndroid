@@ -10669,13 +10669,14 @@ function showPlayerProfile() {
             profile.remove();
 
         });
+      }
 
 // ======================================
 // LEADERBOARD SCREEN NAVIGATION
 // ======================================
 
 const leaderboardBtn = document.getElementById("leaderboardBtn");
-const leaderboardScreen = document.getElementById("leaderboardScreen");
+
 const leaderboardBackBtn = document.getElementById("leaderboardBackBtn");
 
 function showGameScreen(screenId) {
@@ -10702,87 +10703,216 @@ leaderboardBackBtn?.addEventListener("click", () => {
     showGameScreen("startScreen");
 });
   
+
 // ======================================
-// FIREBASE LIVE LEADERBOARD
+// FIREBASE LIVE LEADERBOARD + COUNTDOWN
 // ======================================
 
 const leaderboardList = document.getElementById("leaderboardList");
+const leaderboardScreen = document.getElementById("leaderboardScreen");
 
-const currentMonthKey = new Date()
-    .toISOString()
-    .slice(0, 7);
+// Create countdown display
+const countdownBox = document.createElement("div");
 
+countdownBox.id = "monthlyCountdown";
+
+countdownBox.style.cssText = `
+    background:#172554;
+    color:white;
+    padding:18px;
+    border-radius:14px;
+    text-align:center;
+    margin:15px 0;
+    font-weight:bold;
+`;
+
+countdownBox.innerHTML = `
+    <div style="font-size:17px;margin-bottom:10px">
+        ⏳ Monthly Competition Ends In
+    </div>
+    <div id="countdownTimer"
+         style="font-size:22px;letter-spacing:1px">
+        Loading countdown...
+    </div>
+`;
+
+if (leaderboardList) {
+    leaderboardList.parentNode.insertBefore(
+        countdownBox,
+        leaderboardList
+    );
+}
+
+// Get current UTC month
+function getMonthKey() {
+    const now = new Date();
+
+    return [
+        now.getUTCFullYear(),
+        String(now.getUTCMonth() + 1).padStart(2, "0")
+    ].join("-");
+}
+
+// Get beginning of next month in UTC
+function getNextMonth() {
+    const now = new Date();
+
+    return new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth() + 1,
+        1
+    ));
+}
+
+// Update countdown every second
+function updateMonthlyCountdown() {
+    const now = new Date();
+    const nextMonth = getNextMonth();
+
+    let remaining = Math.max(
+        0,
+        nextMonth.getTime() - now.getTime()
+    );
+
+    const days = Math.floor(
+        remaining / (1000 * 60 * 60 * 24)
+    );
+
+    remaining %= 1000 * 60 * 60 * 24;
+
+    const hours = Math.floor(
+        remaining / (1000 * 60 * 60)
+    );
+
+    remaining %= 1000 * 60 * 60;
+
+    const minutes = Math.floor(
+        remaining / (1000 * 60)
+    );
+
+    const seconds = Math.floor(
+        (remaining % (1000 * 60)) / 1000
+    );
+
+    const timer = document.getElementById("countdownTimer");
+
+    if (timer) {
+        timer.textContent =
+            `${days}d : ` +
+            `${String(hours).padStart(2, "0")}h : ` +
+            `${String(minutes).padStart(2, "0")}m : ` +
+            `${String(seconds).padStart(2, "0")}s`;
+    }
+}
+
+let activeLeaderboardMonth = getMonthKey();
+let unsubscribeLeaderboard = null;
+
+// Load Firebase leaderboard
 function loadLeaderboard() {
 
     if (!leaderboardList) return;
+
+    if (unsubscribeLeaderboard) {
+        unsubscribeLeaderboard();
+        unsubscribeLeaderboard = null;
+    }
+
+    activeLeaderboardMonth = getMonthKey();
+
+    leaderboardList.textContent = "Loading leaderboard...";
 
     const playersRef = collection(db, "players");
 
     const leaderboardQuery = query(
         playersRef,
-        where("scoreMonth", "==", currentMonthKey),
+        where("scoreMonth", "==", activeLeaderboardMonth),
         orderBy("monthlyScore", "desc"),
         limit(10)
     );
 
-    onSnapshot(leaderboardQuery, snapshot => {
+    unsubscribeLeaderboard = onSnapshot(
+        leaderboardQuery,
 
-        leaderboardList.replaceChildren();
+        snapshot => {
 
-        if (snapshot.empty) {
-            leaderboardList.textContent =
-                "No players have earned points this month yet.";
-            return;
-        }
+            leaderboardList.replaceChildren();
 
-        snapshot.docs.forEach((playerDoc, index) => {
-
-            const player = playerDoc.data();
-
-            const item = document.createElement("div");
-            item.className = "leaderboard-item";
-
-            const rank = document.createElement("span");
-            rank.className = "leaderboard-rank";
-
-            rank.textContent = ["🥇", "🥈", "🥉"][index]
-                || `#${index + 1}`;
-
-            const name = document.createElement("span");
-            name.className = "leaderboard-name";
-
-            name.textContent =
-                player.displayName || "Anonymous Player";
-
-            const score = document.createElement("span");
-            score.className = "leaderboard-score";
-
-            score.textContent =
-                `${Number(player.monthlyScore) || 0} pts`;
-
-            item.append(rank, name, score);
-
-            if (currentPlayer && playerDoc.id === currentPlayer.uid) {
-                item.style.border = "2px solid #4f46e5";
-                name.textContent += " (You)";
+            if (snapshot.empty) {
+                leaderboardList.textContent =
+                    "No players have earned points this month yet.";
+                return;
             }
 
-            leaderboardList.appendChild(item);
-        });
+            snapshot.docs.forEach((playerDoc, index) => {
 
-    }, error => {
+                const player = playerDoc.data();
 
-        console.error("Leaderboard error:", error);
+                const item = document.createElement("div");
+                item.className = "leaderboard-item";
 
-        leaderboardList.textContent =
-            "Unable to load leaderboard. Please try again.";
+                const rank = document.createElement("span");
+                rank.className = "leaderboard-rank";
 
-    });
+                rank.textContent =
+                    ["🥇", "🥈", "🥉"][index] ||
+                    `#${index + 1}`;
+
+                const name = document.createElement("span");
+                name.className = "leaderboard-name";
+
+                name.textContent =
+                    player.displayName || "Anonymous Player";
+
+                const score = document.createElement("span");
+                score.className = "leaderboard-score";
+
+                score.textContent =
+                    `${Number(player.monthlyScore) || 0} pts`;
+
+                item.append(rank, name, score);
+
+                if (
+                    currentPlayer &&
+                    playerDoc.id === currentPlayer.uid
+                ) {
+                    item.style.border = "2px solid #4f46e5";
+                    name.textContent += " (You)";
+                }
+
+                leaderboardList.appendChild(item);
+            });
+        },
+
+        error => {
+
+            console.error("Leaderboard error:", error);
+
+            leaderboardList.textContent =
+                "Unable to load leaderboard. Please try again.";
+        }
+    );
 }
 
+// Keep countdown and monthly leaderboard synchronized
+function checkMonthlyReset() {
+
+    updateMonthlyCountdown();
+
+    const newMonth = getMonthKey();
+
+    if (newMonth !== activeLeaderboardMonth) {
+        loadLeaderboard();
+    }
+}
+
+updateMonthlyCountdown();
 loadLeaderboard();
 
-console.log("Firebase leaderboard connected!");
+setInterval(checkMonthlyReset, 1000);
+
+console.log("Firebase leaderboard and countdown connected!");
 
 
-}
+
+
