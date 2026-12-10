@@ -1,3 +1,4 @@
+
 name: Build Word Puzzle APK
 
 on:
@@ -30,20 +31,30 @@ jobs:
       - name: Restore signing key
         working-directory: WordPuzzleAndroidProject-2/WordPuzzleAndroid/app
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          mkdir -p .
-          echo "$KEYSTORE_BASE64" | base64 --decode > wordpuzzle-release.jks
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Signing key secret is missing."
+            exit 1
+          fi
 
-      - name: Build APK
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > wordpuzzle-release.jks
+
+          if [ ! -s wordpuzzle-release.jks ]; then
+            echo "Signing key could not be restored."
+            exit 1
+          fi
+
+      - name: Build signed release APK
         working-directory: WordPuzzleAndroidProject-2/WordPuzzleAndroid
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleDebug
+        run: gradle assembleRelease
 
-      - name: Save APK
+      - name: Save release APK
         uses: actions/upload-artifact@v4
         with:
-          name: WordPuzzle-APK
-          path: WordPuzzleAndroidProject-2/WordPuzzleAndroid/app/build/outputs/apk/debug/*.apk
+          name: WordPuzzle-Release-APK
+          path: WordPuzzleAndroidProject-2/WordPuzzleAndroid/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
