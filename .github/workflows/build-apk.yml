@@ -1,10 +1,10 @@
-```yaml
 name: Build Word Puzzle APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -59,4 +59,3 @@ jobs:
           path: WordPuzzleAndroidProject-2/WordPuzzleAndroid/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
-```
