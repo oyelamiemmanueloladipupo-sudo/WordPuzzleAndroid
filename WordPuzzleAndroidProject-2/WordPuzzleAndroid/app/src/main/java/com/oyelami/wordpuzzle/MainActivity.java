@@ -24,7 +24,6 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
-import com.google.android.gms.ads.rewarded.RewardItem;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 
@@ -32,16 +31,15 @@ public class MainActivity extends Activity {
 
     private static final String TAG = "WordPuzzleAds";
 
-    // Official Google test ad IDs. Do not use your own live ads for testing.
-    private static final String INTERSTITIAL_TEST_AD_UNIT_ID =
-        "ca-app-pub-3940256099942544/1033173712";
+    // Your production AdMob ad unit IDs
+    private static final String INTERSTITIAL_AD_UNIT_ID =
+        "ca-app-pub-3536462435818120/5373618621";
 
-    private static final String REWARDED_TEST_AD_UNIT_ID =
-        "ca-app-pub-3940256099942544/5224354917";
+    private static final String REWARDED_AD_UNIT_ID =
+        "ca-app-pub-3536462435818120/4449567119";
 
     private WebView webView;
     private WebViewAssetLoader assetLoader;
-
     private InterstitialAd interstitialAd;
     private RewardedAd rewardedAd;
 
@@ -103,14 +101,14 @@ public class MainActivity extends Activity {
 
         InterstitialAd.load(
             this,
-            INTERSTITIAL_TEST_AD_UNIT_ID,
+            INTERSTITIAL_AD_UNIT_ID,
             new AdRequest.Builder().build(),
             new InterstitialAdLoadCallback() {
                 @Override
                 public void onAdLoaded(@NonNull InterstitialAd ad) {
                     if (isFinishing() || isDestroyed()) return;
                     interstitialAd = ad;
-                    Log.d(TAG, "Test interstitial loaded.");
+                    Log.d(TAG, "Interstitial ad loaded.");
                 }
 
                 @Override
@@ -127,14 +125,14 @@ public class MainActivity extends Activity {
 
         RewardedAd.load(
             this,
-            REWARDED_TEST_AD_UNIT_ID,
+            REWARDED_AD_UNIT_ID,
             new AdRequest.Builder().build(),
             new RewardedAdLoadCallback() {
                 @Override
                 public void onAdLoaded(@NonNull RewardedAd ad) {
                     if (isFinishing() || isDestroyed()) return;
                     rewardedAd = ad;
-                    Log.d(TAG, "Test rewarded ad loaded.");
+                    Log.d(TAG, "Rewarded ad loaded.");
                 }
 
                 @Override
@@ -221,7 +219,7 @@ public class MainActivity extends Activity {
         );
 
         adToShow.show(this, rewardItem -> {
-            // Notify the game ONLY after Google confirms the earned reward.
+            // Award coins only after Google confirms the reward.
             runOnUiThread(() -> {
                 if (webView != null) {
                     webView.evaluateJavascript(
