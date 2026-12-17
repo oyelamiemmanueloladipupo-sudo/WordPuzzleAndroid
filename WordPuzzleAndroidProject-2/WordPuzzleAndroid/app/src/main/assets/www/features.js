@@ -4,6 +4,7 @@
 
   let data = null;
   let initialized = false;
+  let rewardProcessing = false;
 
   const $ = id => document.getElementById(id);
 
@@ -113,6 +114,41 @@
     }
   }
 
+  // REWARDED AD
+  function watchRewardedAd() {
+    if (!window.AndroidAds ||
+        typeof window.AndroidAds.showRewarded !== "function") {
+      alert("Rewarded ads are available in the Android app.");
+      return;
+    }
+
+    window.AndroidAds.showRewarded();
+  }
+
+  // Only credit coins after the Android SDK confirms the reward.
+  window.addEventListener("wordPuzzleRewardEarned", async () => {
+    if (rewardProcessing) return;
+
+    rewardProcessing = true;
+
+    try {
+      const success = await cloudAction(
+        cloud => cloud.addCoins(20),
+        null
+      );
+
+      if (success) {
+        alert("🎉 You earned 20 coins from the rewarded ad!");
+      }
+    } finally {
+      rewardProcessing = false;
+    }
+  });
+
+  window.addEventListener("wordPuzzleRewardUnavailable", () => {
+    alert("A rewarded ad is not ready yet. Please try again shortly.");
+  });
+
   // COIN SHOP: HINT
   async function buyHint() {
     if (typeof window.wordPuzzleRevealLetter !== "function") {
@@ -199,6 +235,11 @@
         🎁 Daily Reward (+20)
       </button>
 
+      <button id="wpRewardedAd" type="button"
+        style="margin-top:10px">
+        📺 Watch an Ad to Earn 20 Coins
+      </button>
+
       <hr>
 
       <h3>📊 Statistics</h3>
@@ -227,6 +268,7 @@
     container.appendChild(panel);
 
     $("wpDailyReward").addEventListener("click", dailyReward);
+    $("wpRewardedAd").addEventListener("click", watchRewardedAd);
     $("wpBuyHint").addEventListener("click", buyHint);
     $("wpBuyTime").addEventListener("click", buyTime);
 
@@ -291,6 +333,12 @@
               cloud => cloud.completeGame(),
               "🎉 You completed the game! +10 bonus coins."
             );
+
+            // Show an interstitial after game completion.
+            if (window.AndroidAds &&
+                typeof window.AndroidAds.showInterstitial === "function") {
+              window.AndroidAds.showInterstitial();
+            }
           }
         }
 
@@ -303,7 +351,6 @@
       });
     }
 
-    // Load current cloud data
     updateFromCloud();
 
     console.log("Word Puzzle Player Center initialized!");
