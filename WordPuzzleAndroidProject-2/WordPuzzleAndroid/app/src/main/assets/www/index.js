@@ -94,27 +94,58 @@ window.wordPuzzleCloud = {
             : null;
     },
 
-    async addCoins(amount) {
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-            throw new Error("Invalid coin amount.");
-        }
-
-        return updateCloudPlayer(player => ({
-            coins: (Number(player.coins) || 0) + amount
-        }));
-    },
-
-    async spendCoins(amount) {
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-            throw new Error("Invalid coin amount.");
-        }
-
+    
+    async recordCorrectAnswer(currentScore) {
         return updateCloudPlayer(player => {
-            const coins = Number(player.coins) || 0;
+            const answers =
+                (Number(player.correctAnswers) || 0) + 1;
 
-            if (coins < amount) return null;
+            const monthKey = new Date()
+                .toISOString()
+                .slice(0, 7);
 
-            return { coins: coins - amount };
+            const previousMonthlyScore =
+                player.scoreMonth === monthKey
+                    ? Number(player.monthlyScore) || 0
+                    : 0;
+
+            const achievements = [];
+
+            if (answers === 1) {
+                achievements.push("First Correct Answer");
+            }
+
+            if (answers === 50) {
+                achievements.push("Word Master");
+            }
+
+            if (answers === 100) {
+                achievements.push("Word Champion");
+            }
+
+            const updates = {
+                coins: (Number(player.coins) || 0) + 1,
+                correctAnswers: answers,
+                totalScore: (Number(player.totalScore) || 0) + 10,
+                monthlyScore: previousMonthlyScore + 10,
+                scoreMonth: monthKey
+            };
+
+            if (
+                Number.isSafeInteger(currentScore) &&
+                currentScore >= 0
+            ) {
+                updates.highScore = Math.max(
+                    Number(player.highScore) || 0,
+                    currentScore
+                );
+            }
+
+            if (achievements.length) {
+                updates.achievements = arrayUnion(...achievements);
+            }
+
+            return updates;
         });
     },
 
@@ -10325,6 +10356,7 @@ function scramble(word){if(word.length<2)return word;let a=word.split(""),s=word
 function showScreen(target){startScreen.hidden=target!==startScreen;gameScreen.hidden=target!==gameScreen;gameOverScreen.hidden=target!==gameOverScreen;}
 function loadNewWord(){if(!gameActive)return;if(!remainingWords.length){endGame("You completed every word in this difficulty!");return;}const i=Math.floor(Math.random()*remainingWords.length),item=remainingWords.splice(i,1)[0];currentWord=item.word;scrambledWordElement.textContent=scramble(currentWord);hintElement.textContent=item.hint;answerInput.value="";messageElement.textContent="";messageElement.className="";answering=false;checkBtn.disabled=false;skipBtn.disabled=false;}
 
+
 async function checkAnswer() {
     if (!gameActive || answering) return;
 
@@ -10354,12 +10386,27 @@ async function checkAnswer() {
         playSound(660, .12);
         setTimeout(() => playSound(880, .16), 110);
 
-        // Submit correct answer to Firebase
+        // Submit the correct answer to Firebase.
         try {
-            await PlayerCenter.recordCorrectAnswer();
-            console.log("Leaderboard score submitted successfully!");
+            if (
+                window.wordPuzzleCloud &&
+                typeof window.wordPuzzleCloud.recordCorrectAnswer === "function"
+            ) {
+                await window.wordPuzzleCloud.recordCorrectAnswer();
+
+                console.log(
+                    "Leaderboard score submitted successfully!"
+                );
+            } else {
+                console.warn(
+                    "Firebase player service is not available."
+                );
+            }
         } catch (error) {
-            console.error("Firebase score submission failed:", error);
+            console.error(
+                "Firebase score submission failed:",
+                error
+            );
         }
 
         nextWordTimeout = setTimeout(loadNewWord, 750);
@@ -10368,9 +10415,11 @@ async function checkAnswer() {
         messageElement.textContent = "Not quite. Try again!";
         messageElement.className = "error";
         answerInput.select();
+
         playSound(220, .2, "triangle");
     }
 }
+
 
 function skipWord() {
   if (!gameActive || answering) return;
