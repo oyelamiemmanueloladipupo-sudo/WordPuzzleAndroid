@@ -3,6 +3,8 @@ package com.oyelami.wordpuzzle;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -31,11 +33,9 @@ public class MainActivity extends Activity {
 
     private static final String TAG = "WordPuzzleAds";
 
-    // Correct production AdMob Interstitial ID
     private static final String INTERSTITIAL_AD_UNIT_ID =
             "ca-app-pub-3536462435818120/9153081534";
 
-    // Existing production Rewarded ID
     private static final String REWARDED_AD_UNIT_ID =
             "ca-app-pub-3536462435818120/4449567119";
 
@@ -50,6 +50,9 @@ public class MainActivity extends Activity {
     private boolean interstitialLoading = false;
     private boolean rewardedLoading = false;
     private boolean adsInitialized = false;
+
+    private final Handler mainHandler =
+            new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,11 +111,13 @@ public class MainActivity extends Activity {
 
         MobileAds.initialize(this, initializationStatus -> {
 
-            if (isFinishing() || isDestroyed()) return;
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
 
             adsInitialized = true;
 
-            Log.d(TAG, "AdMob initialized.");
+            Log.d(TAG, "AdMob initialized successfully.");
 
             loadInterstitialAd();
             loadRewardedAd();
@@ -135,6 +140,8 @@ public class MainActivity extends Activity {
 
         interstitialLoading = true;
 
+        Log.d(TAG, "Loading interstitial ad...");
+
         InterstitialAd.load(
                 this,
                 INTERSTITIAL_AD_UNIT_ID,
@@ -149,13 +156,14 @@ public class MainActivity extends Activity {
 
                         interstitialLoading = false;
 
-                        if (isFinishing() || isDestroyed()) return;
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
 
                         interstitialAd = ad;
 
-                        Log.d(TAG, "Interstitial ad loaded.");
+                        Log.d(TAG, "Interstitial ad loaded successfully.");
 
-                        // Display an ad if a request was waiting.
                         if (interstitialRequested && !adIsShowing) {
                             showLoadedInterstitial();
                         }
@@ -169,11 +177,15 @@ public class MainActivity extends Activity {
                         interstitialLoading = false;
                         interstitialAd = null;
 
-                        Log.w(
+                        Log.e(
                                 TAG,
-                                "Interstitial load failed: "
+                                "Interstitial failed to load. Code: "
+                                        + error.getCode()
+                                        + ", Message: "
                                         + error.getMessage()
                         );
+
+                        interstitialRequested = false;
 
                         notifyInterstitialUnavailable();
                     }
@@ -182,12 +194,17 @@ public class MainActivity extends Activity {
     }
 
     // ==========================================
-    // SHOW INTERSTITIAL AD
+    // REQUEST INTERSTITIAL AD
     // ==========================================
 
     private void showInterstitialIfReady() {
 
-        if (isFinishing() || isDestroyed() || adIsShowing) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        if (adIsShowing) {
+            Log.d(TAG, "Another ad is currently showing.");
             return;
         }
 
@@ -197,7 +214,7 @@ public class MainActivity extends Activity {
 
             Log.d(
                     TAG,
-                    "Interstitial requested. Waiting for ad to load."
+                    "Interstitial requested. Waiting for an ad."
             );
 
             loadInterstitialAd();
@@ -207,6 +224,10 @@ public class MainActivity extends Activity {
 
         showLoadedInterstitial();
     }
+
+    // ==========================================
+    // DISPLAY INTERSTITIAL AD
+    // ==========================================
 
     private void showLoadedInterstitial() {
 
@@ -221,7 +242,6 @@ public class MainActivity extends Activity {
 
         interstitialAd = null;
         interstitialRequested = false;
-
         adIsShowing = true;
 
         adToShow.setFullScreenContentCallback(
@@ -230,19 +250,13 @@ public class MainActivity extends Activity {
                     @Override
                     public void onAdShowedFullScreenContent() {
 
-                        Log.d(
-                                TAG,
-                                "Interstitial displayed."
-                        );
+                        Log.d(TAG, "Interstitial is now displayed.");
                     }
 
                     @Override
                     public void onAdDismissedFullScreenContent() {
 
-                        Log.d(
-                                TAG,
-                                "Interstitial dismissed."
-                        );
+                        Log.d(TAG, "Interstitial was dismissed.");
 
                         adIsShowing = false;
 
@@ -278,22 +292,31 @@ public class MainActivity extends Activity {
             Log.e(
                     TAG,
                     "Interstitial exception: "
-                            + error.getMessage()
+                            + error.getMessage(),
+                    error
             );
 
             loadInterstitialAd();
         }
     }
 
+    // ==========================================
+    // NOTIFY JAVASCRIPT: INTERSTITIAL UNAVAILABLE
+    // ==========================================
+
     private void notifyInterstitialUnavailable() {
 
-        if (webView == null || isFinishing() || isDestroyed()) {
+        if (webView == null ||
+                isFinishing() ||
+                isDestroyed()) {
             return;
         }
 
         webView.post(() -> {
 
-            if (webView != null) {
+            if (webView != null &&
+                    !isFinishing() &&
+                    !isDestroyed()) {
 
                 webView.evaluateJavascript(
                         "window.dispatchEvent(new Event('wordPuzzleInterstitialUnavailable'));",
@@ -319,6 +342,8 @@ public class MainActivity extends Activity {
 
         rewardedLoading = true;
 
+        Log.d(TAG, "Loading rewarded ad...");
+
         RewardedAd.load(
                 this,
                 REWARDED_AD_UNIT_ID,
@@ -333,11 +358,13 @@ public class MainActivity extends Activity {
 
                         rewardedLoading = false;
 
-                        if (isFinishing() || isDestroyed()) return;
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
 
                         rewardedAd = ad;
 
-                        Log.d(TAG, "Rewarded ad loaded.");
+                        Log.d(TAG, "Rewarded ad loaded successfully.");
                     }
 
                     @Override
@@ -348,9 +375,11 @@ public class MainActivity extends Activity {
                         rewardedLoading = false;
                         rewardedAd = null;
 
-                        Log.w(
+                        Log.e(
                                 TAG,
-                                "Rewarded ad load failed: "
+                                "Rewarded ad failed to load. Code: "
+                                        + error.getCode()
+                                        + ", Message: "
                                         + error.getMessage()
                         );
                     }
@@ -359,21 +388,20 @@ public class MainActivity extends Activity {
     }
 
     // ==========================================
-    // SHOW REWARDED AD
+    // DISPLAY REWARDED AD
     // ==========================================
 
     private void showRewardedAd() {
 
-        if (isFinishing() || isDestroyed() || adIsShowing) {
+        if (isFinishing() ||
+                isDestroyed() ||
+                adIsShowing) {
             return;
         }
 
         if (rewardedAd == null) {
 
-            Log.d(
-                    TAG,
-                    "Rewarded ad not ready."
-            );
+            Log.d(TAG, "Rewarded ad is not ready.");
 
             loadRewardedAd();
 
@@ -385,7 +413,6 @@ public class MainActivity extends Activity {
         RewardedAd adToShow = rewardedAd;
 
         rewardedAd = null;
-
         adIsShowing = true;
 
         adToShow.setFullScreenContentCallback(
@@ -394,19 +421,13 @@ public class MainActivity extends Activity {
                     @Override
                     public void onAdShowedFullScreenContent() {
 
-                        Log.d(
-                                TAG,
-                                "Rewarded ad displayed."
-                        );
+                        Log.d(TAG, "Rewarded ad is now displayed.");
                     }
 
                     @Override
                     public void onAdDismissedFullScreenContent() {
 
-                        Log.d(
-                                TAG,
-                                "Rewarded ad dismissed."
-                        );
+                        Log.d(TAG, "Rewarded ad was dismissed.");
 
                         adIsShowing = false;
 
@@ -462,22 +483,31 @@ public class MainActivity extends Activity {
             Log.e(
                     TAG,
                     "Rewarded exception: "
-                            + error.getMessage()
+                            + error.getMessage(),
+                    error
             );
 
             loadRewardedAd();
         }
     }
 
+    // ==========================================
+    // NOTIFY JAVASCRIPT: REWARDED UNAVAILABLE
+    // ==========================================
+
     private void notifyRewardUnavailable() {
 
-        if (webView == null || isFinishing() || isDestroyed()) {
+        if (webView == null ||
+                isFinishing() ||
+                isDestroyed()) {
             return;
         }
 
         webView.post(() -> {
 
-            if (webView != null) {
+            if (webView != null &&
+                    !isFinishing() &&
+                    !isDestroyed()) {
 
                 webView.evaluateJavascript(
                         "window.dispatchEvent(new Event('wordPuzzleRewardUnavailable'));",
@@ -532,6 +562,8 @@ public class MainActivity extends Activity {
 
         interstitialAd = null;
         rewardedAd = null;
+
+        mainHandler.removeCallbacksAndMessages(null);
 
         if (webView != null) {
 
