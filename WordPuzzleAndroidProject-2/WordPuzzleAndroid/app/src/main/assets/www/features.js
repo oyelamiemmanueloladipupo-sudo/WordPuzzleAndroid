@@ -82,13 +82,15 @@
 
       const result = await action(cloud);
 
-      if (result === false) {
+      if (result === false || result === null) {
         return false;
       }
 
       updateFromCloud();
 
-      if (successMessage) alert(successMessage);
+      if (successMessage) {
+        alert(successMessage);
+      }
 
       return true;
 
@@ -110,14 +112,15 @@
       alert("🎁 You received 20 daily reward coins!");
     } else {
       updateFromCloud();
-      alert("You have already collected today's reward!");
     }
   }
 
   // REWARDED AD
   function watchRewardedAd() {
-    if (!window.AndroidAds ||
-        typeof window.AndroidAds.showRewarded !== "function") {
+    if (
+      !window.AndroidAds ||
+      typeof window.AndroidAds.showRewarded !== "function"
+    ) {
       alert("Rewarded ads are available in the Android app.");
       return;
     }
@@ -125,7 +128,7 @@
     window.AndroidAds.showRewarded();
   }
 
-  // Only credit coins after the Android SDK confirms the reward.
+  // Credit coins only after AdMob confirms that the reward was earned.
   window.addEventListener("wordPuzzleRewardEarned", async () => {
     if (rewardProcessing) return;
 
@@ -272,7 +275,7 @@
     $("wpBuyHint").addEventListener("click", buyHint);
     $("wpBuyTime").addEventListener("click", buyTime);
 
-    // Detect new game starts
+    // Track game starts and high scores.
     const scoreElement = $("score");
     const gameOver = $("gameOverScreen");
     const finalMessage = $("finalMessage");
@@ -303,11 +306,8 @@
             Number(scoreElement?.textContent) || 0;
 
           if (currentScore > previousScore) {
-            cloudAction(
-              cloud => cloud.recordCorrectAnswer(),
-              null
-            );
-
+            // checkAnswer() in index.js records the correct answer.
+            // Only update the high score here to avoid double counting.
             cloudAction(
               cloud => cloud.updateHighScore(currentScore),
               null
@@ -320,7 +320,7 @@
 
     }, true);
 
-    // Detect completed games
+    // Detect completed games.
     if (gameOver) {
       const observer = new MutationObserver(() => {
         if (previousGameOver && !gameOver.hidden) {
@@ -334,11 +334,8 @@
               "🎉 You completed the game! +10 bonus coins."
             );
 
-            // Show an interstitial after game completion.
-            if (window.AndroidAds &&
-                typeof window.AndroidAds.showInterstitial === "function") {
-              window.AndroidAds.showInterstitial();
-            }
+            // Interstitial display is handled by index.js.
+            // Do not request another ad here.
           }
         }
 
